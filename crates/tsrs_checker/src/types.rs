@@ -3097,6 +3097,9 @@ pub struct IndexedAccessType {
     pub(crate) object_type: Cell<Option<P<Type>>>,
     pub(crate) index_type: Cell<Option<P<Type>>>,
     pub(crate) access_flags: Cell<AccessFlags>, // Only includes AccessFlags.Persistent
+    /// Memo for `Checker::actual_type_variable_without_interning`; the answer depends only on the object and index
+    /// types, which never change.
+    pub(crate) actual_type_variable_is_self: Cell<Option<bool>>,
     pub(crate) resolved_constraint: OvCell<Option<P<Type>>>,
 }
 embeds!(IndexedAccessType, constrained_type, ConstrainedType);

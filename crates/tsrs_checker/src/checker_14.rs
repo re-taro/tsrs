@@ -426,13 +426,18 @@ impl Checker {
         }
         if t.flags().intersects(TypeFlags::IndexedAccess) {
             let indexed_access = t.as_indexed_access_type();
-            let object_type = indexed_access.object_type.get().unwrap();
-            let index_type = indexed_access.index_type.get().unwrap();
-            if Self::actual_type_variable_without_interning(object_type) != Some(object_type)
-                || Self::actual_type_variable_without_interning(index_type) != Some(index_type)
-            {
-                return None;
-            }
+            // A chain such as `V[string][number][string]...` is walked once: without the memo every conditional
+            // type over it repeats the walk, which is quadratic in the chain's depth.
+            let is_self = indexed_access.actual_type_variable_is_self.get().unwrap_or_else(|| {
+                let object_type = indexed_access.object_type.get().unwrap();
+                let index_type = indexed_access.index_type.get().unwrap();
+                let is_self = Self::actual_type_variable_without_interning(object_type)
+                    == Some(object_type)
+                    && Self::actual_type_variable_without_interning(index_type) == Some(index_type);
+                indexed_access.actual_type_variable_is_self.set(Some(is_self));
+                is_self
+            });
+            return is_self.then_some(t);
         }
         get_non_distributed_type_parameter(t)
     }
